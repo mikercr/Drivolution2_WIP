@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DrivolutionWIP</title>
+<meta name="description" content="Real-time Work-in-Progress monitoring for industrial automotive production lines using RFID and FIWARE.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+:root {
+  --blue:        #3E55F2;
+  --blue-bright: #6270F5;
+  --blue-dim:    #1d2b91;
+  --ground:      #0f172a;
+  --ground-deep: #020617;
+  --surface:     #1e293b;
+  --surface-2:   #334155;
+  --rule:        #334155;
+  --rule-soft:   #1e293b;
+  --ink:         #f1f5f9;
+  --ink-2:       #cbd5e1;
+  --dim:         #64748b;
+  --shadow: 0 1px 2px rgba(0,0,0,.6), 0 12px 34px -18px rgba(0,0,0,.8);
+  --font-body: 'Roboto', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --maxw: 1100px;
+  --rail: 140px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; text-decoration: none; }
+
+img, svg { max-width: 100%; }
+
+.wrap {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+.section {
+  border-top: 1px solid var(--rule);
+  padding: 76px 0;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  gap: 0 44px;
+  align-items: start;
+}
+
+.section > .body { min-width: 0; }
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: .69rem;
+  font-weight: 500;
+  letter-spacing: .17em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin: 0;
+  padding-top: .55rem;
+}
+
+.eyebrow::before {
+  content: "";
+  display: block;
+  width: 22px;
+  height: 2px;
+  background: var(--blue);
+  margin-bottom: 14px;
+}
+
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+
+h2 {
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: clamp(1.65rem, 3.1vw, 2.3rem);
+  letter-spacing: -.025em;
+  line-height: 1.08;
+}
+
+.lede {
+  color: var(--ink-2);
+  font-size: 1.05rem;
+  max-width: 62ch;
+  margin: 18px 0 0;
+}
+
+.note {
+  color: var(--dim);
+  font-size: .92rem;
+  max-width: 66ch;
+}
+
+code, kbd { font-family: var(--font-mono); font-size: .86em; }
+
+.section .body > * + * { margin-top: 28px; }
+.section .body > h2 + .lede { margin-top: 16px; }
+
+/* --- masthead --- */
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--ground) 86%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+.masthead .wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 62px;
+}
+
+.lockup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 1.06rem;
+  letter-spacing: -.02em;
+}
+
+.lockup img { height: 26px; width: auto; }
+
+.lockup .drivo { color: var(--ink); }
+.lockup .lution { color: var(--blue-bright); }
+
+.masthead nav {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  font-size: .88rem;
+}
+
+.masthead nav a { color: var(--dim); }
+.masthead nav a:hover { color: var(--ink); }
+
+@media (max-width: 720px) { .masthead nav .hide-sm { display: none; } }
+
+/* --- hero --- */
+.hero {
+  padding: 72px 0 84px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 56px;
+  align-items: center;
+}
+
+.hero-kicker {
+  font-family: var(--font-mono);
+  font-size: .69rem;
+  letter-spacing: .17em;
+  text-transform: uppercase;
+  color: var(--dim);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 26px;
+}
+
+.dot-live {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--blue-bright);
+  flex: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue-bright) 22%, transparent);
+}
+
+h1 {
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: clamp(2.5rem, 5.6vw, 4.05rem);
+  line-height: .97;
+  letter-spacing: -.038em;
+}
+
+h1 em {
+  font-style: normal;
+  background: linear-gradient(102deg, var(--blue-bright), #8490f8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero p.lede { font-size: 1.1rem; margin-top: 24px; }
+
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 34px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 20px;
+  border-radius: 7px;
+  font-family: var(--font-body);
+  font-size: .93rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform .16s ease, background .16s ease, border-color .16s ease;
+}
+
+.btn-primary {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue);
+}
+.btn-primary:hover { transform: translateY(-1px); background: var(--blue-bright); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--rule);
+}
+.btn-ghost:hover { border-color: var(--blue-bright); color: var(--blue-bright); }
+
+/* readout strip */
+.readout {
+  margin-top: 44px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.readout div {
+  padding: 16px 14px 16px 0;
+  border-right: 1px solid var(--rule-soft);
+}
+.readout div:last-child { border-right: 0; }
+
+.readout b {
+  display: block;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 1.12rem;
+  color: var(--ink);
+  letter-spacing: -.02em;
+}
+
+.readout span {
+  display: block;
+  font-size: .74rem;
+  color: var(--dim);
+  line-height: 1.4;
+  margin-top: 4px;
+}
+
+/* --- dashboard mockup --- */
+.mock {
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.mock-bar {
+  background: var(--ground-deep);
+  padding: 10px 14px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  border-bottom: 1px solid var(--rule);
+}
+
+.mock-dot { width: 10px; height: 10px; border-radius: 50%; }
+.mock-dot.r { background: #ff5f56; }
+.mock-dot.y { background: #ffbd2e; }
+.mock-dot.g { background: #27c93f; }
+
+.mock-title {
+  margin-left: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--dim);
+}
+
+.mock-body { padding: 16px; }
+
+.mock-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.mock-card {
+  background: var(--ground);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.mock-card .label {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--dim);
+  display: block;
+  margin-bottom: 4px;
+}
+
+.mock-card .val {
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--blue-bright);
+  font-family: var(--font-mono);
+}
+
+.mock-card .sub { font-size: 9px; color: var(--dim); }
+
+.mock-table { width: 100%; border-collapse: collapse; }
+.mock-table th {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--dim);
+  text-align: left;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--rule);
+}
+.mock-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--rule-soft);
+  color: var(--ink-2);
+  font-size: 10px;
+}
+.mock-table td:first-child { color: var(--ink); font-weight: 500; }
+
+.badge-status {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .05em;
+}
+.badge-in-progress { background: color-mix(in srgb, var(--blue) 20%, transparent); color: var(--blue-bright); border: 1px solid color-mix(in srgb, var(--blue) 40%, transparent); }
+.badge-waiting { background: color-mix(in srgb, #eab308 15%, transparent); color: #eab308; border: 1px solid color-mix(in srgb, #eab308 30%, transparent); }
+.badge-done { background: color-mix(in srgb, #22c55e 15%, transparent); color: #22c55e; border: 1px solid color-mix(in srgb, #22c55e 30%, transparent); }
+
+/* --- architecture pipeline --- */
+.stages { list-style: none; padding: 0; margin: 0; counter-reset: stage; }
+
+.stage {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 20px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+.stage:last-child { border-bottom: 0; }
+
+.stage::before {
+  counter-increment: stage;
+  content: counter(stage, decimal-leading-zero);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: .82rem;
+  color: var(--blue-bright);
+  padding-top: 2px;
+}
+
+.stage h3 {
+  font-family: var(--font-body);
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.stage p { margin: 6px 0 0; color: var(--ink-2); font-size: .95rem; max-width: 64ch; }
+
+.stage .meta {
+  display: block;
+  margin-top: 8px;
+  font-family: var(--font-mono);
+  font-size: .73rem;
+  color: var(--dim);
+  letter-spacing: .02em;
+}
+
+/* --- feature grid --- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(232px, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  border-radius: 11px;
+  overflow: hidden;
+}
+
+.cell { background: var(--surface); padding: 22px 20px; }
+
+.cell h3 {
+  font-family: var(--font-body);
+  font-size: .96rem;
+  font-weight: 700;
+  letter-spacing: -.005em;
+}
+
+.cell p { margin: 7px 0 0; font-size: .89rem; color: var(--ink-2); }
+
+.cell .n {
+  font-family: var(--font-mono);
+  font-size: .67rem;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: var(--blue-bright);
+  display: block;
+  margin-bottom: 9px;
+}
+
+/* --- stack --- */
+.stack {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+  gap: 30px 26px;
+}
+
+.stack h3 {
+  font-family: var(--font-mono);
+  font-size: .68rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--dim);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 10px;
+}
+
+.stack ul { list-style: none; margin: 0; padding: 0; }
+.stack li { font-size: .91rem; padding: 3px 0; color: var(--ink-2); }
+.stack li b { color: var(--ink); font-weight: 600; }
+
+/* --- tag --- */
+.tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--blue) 15%, transparent);
+  color: var(--blue-bright);
+  border: 1px solid color-mix(in srgb, var(--blue) 30%, transparent);
+  font-family: var(--font-mono);
+  font-size: .78rem;
+}
+
+/* --- callout --- */
+.callout {
+  border-left: 2px solid var(--blue);
+  padding: 4px 0 4px 20px;
+  color: var(--ink-2);
+  font-size: .96rem;
+  max-width: 64ch;
+}
+
+/* --- footer --- */
+footer {
+  border-top: 1px solid var(--rule);
+  padding: 46px 0 60px;
+}
+
+.foot-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px 40px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.foot-grid p { margin: 0; font-size: .87rem; color: var(--dim); }
+.foot-grid a { color: var(--blue-bright); }
+.foot-grid a:hover { text-decoration: underline; }
+
+/* responsive */
+@media (max-width: 900px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 44px; padding-top: 48px; }
+  .readout { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .section { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 58px 0; }
+  .eyebrow { padding-top: 0; }
+}
+
+@media (max-width: 600px) {
+  .mock-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap">
+    <a class="lockup" href="#top">
+      <img src="drivolution-logo.svg" alt="Drivolution" style="height:28px;width:auto;filter:brightness(0) invert(1);">
+    <nav>
+      <a class="hide-sm" href="#architecture">Architecture</a>
+      <a class="hide-sm" href="#features">Features</a>
+      <a class="hide-sm" href="#stack">Stack</a>
+      <a href="https://github.com/Araujo2112/DRIVOLUTION" target="_blank">GitHub&nbsp;→</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="wrap hero">
+    <div>
+      <p class="hero-kicker"><span class="dot-live"></span> PRR Research Project · Automotive Industry</p>
+
+      <h1>Real-time <em>WIP</em> monitoring for production lines.</h1>
+
+      <p class="lede">
+        DrivolutionWIP transforms RFID workstation events into contextualized manufacturing intelligence —
+        tracking every product through each phase of the production line, detecting sequence deviations,
+        and surfacing delays before they become problems.
+      </p>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/Araujo2112/DRIVOLUTION" target="_blank">View on GitHub</a>
+        <a class="btn btn-ghost" href="#architecture">How it works</a>
+      </div>
+
+      <div class="readout">
+        <div><b>RFID</b><span>Event-driven workstation detection</span></div>
+        <div><b>FIWARE</b><span>Open-source IoT context platform</span></div>
+        <div><b>Real-time</b><span>Live WIP dashboard &amp; alerts</span></div>
+      </div>
+    </div>
+
+    <!-- Dashboard mockup -->
+    <div class="mock" role="img" aria-label="DrivolutionWIP dashboard mockup showing WIP metrics and production order table">
+      <div class="mock-bar">
+        <span class="mock-dot r"></span>
+        <span class="mock-dot y"></span>
+        <span class="mock-dot g"></span>
+        <span class="mock-title">DrivolutionWIP — Production Dashboard</span>
+      </div>
+      <div class="mock-body">
+        <div class="mock-grid">
+          <div class="mock-card">
+            <span class="label">In Progress</span>
+            <div class="val">12</div>
+            <div class="sub">orders active</div>
+          </div>
+          <div class="mock-card">
+            <span class="label">Waiting</span>
+            <div class="val">4</div>
+            <div class="sub">resource delay</div>
+          </div>
+          <div class="mock-card">
+            <span class="label">Deviations</span>
+            <div class="val" style="color:#ef4444">2</div>
+            <div class="sub">sequence alerts</div>
+          </div>
+        </div>
+
+        <table class="mock-table">
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Product</th>
+              <th>Phase</th>
+              <th>Status</th>
+              <th>ETA</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>ORD-2847</td>
+              <td>Housing A3</td>
+              <td>Welding</td>
+              <td><span class="badge-status badge-in-progress">In Progress</span></td>
+              <td>14 min</td>
+            </tr>
+            <tr>
+              <td>ORD-2831</td>
+              <td>Frame B2</td>
+              <td>Assembly</td>
+              <td><span class="badge-status badge-waiting">Waiting</span></td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td>ORD-2819</td>
+              <td>Cover C1</td>
+              <td>QC Check</td>
+              <td><span class="badge-status badge-done">Done</span></td>
+              <td>✓</td>
+            </tr>
+            <tr>
+              <td>ORD-2803</td>
+              <td>Shaft D4</td>
+              <td>Paint</td>
+              <td><span class="badge-status badge-in-progress">In Progress</span></td>
+              <td>32 min</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE -->
+  <section class="wrap section" id="architecture">
+    <p class="eyebrow">Architecture</p>
+    <div class="body">
+      <h2>From RFID event to production insight.</h2>
+      <p class="lede">
+        Six stages, all orchestrated through the FIWARE ecosystem. Each RFID scan at a workstation
+        triggers the complete pipeline — from raw sensor event to updated WIP state and automatic alerts.
+      </p>
+
+      <ol class="stages">
+        <li class="stage">
+          <div>
+            <h3>RFID Detection</h3>
+            <p>A Python simulation agent generates RFID events identical to physical reader output, transmitting skid-workstation associations through the IoT pipeline.</p>
+            <span class="meta">Python RFID Agent · IoT Agent JSON</span>
+          </div>
+        </li>
+        <li class="stage">
+          <div>
+            <h3>Context Brokering (Orion-LD)</h3>
+            <p>The Orion Context Broker receives sensor data via the IoT Agent, stores the current context state, and notifies the application layer when a skid changes workstation.</p>
+            <span class="meta">FIWARE Orion-LD · NGSI-LD subscriptions</span>
+          </div>
+        </li>
+        <li class="stage">
+          <div>
+            <h3>Event Processing (ASP.NET Core)</h3>
+            <p>The application layer identifies the product on the skid, determines the manufacturing phase for the detected workstation, and validates the transition against the expected sequence.</p>
+            <span class="meta">ASP.NET Core 8 · Controller → Service → Repository</span>
+          </div>
+        </li>
+        <li class="stage">
+          <div>
+            <h3>WIP State Update</h3>
+            <p>The system records the phase event, updates the WIP state (waiting / in-progress / completed), calculates the estimated completion time via ML, and generates Andon alerts for deviations.</p>
+            <span class="meta">PostgreSQL + TimescaleDB · JWT Auth</span>
+          </div>
+        </li>
+        <li class="stage">
+          <div>
+            <h3>Historical Storage (QuantumLeap)</h3>
+            <p>QuantumLeap subscribes to context changes from Orion and stores the time-series data in TimescaleDB, enabling historical analysis and Grafana dashboards.</p>
+            <span class="meta">QuantumLeap · TimescaleDB · Grafana</span>
+          </div>
+        </li>
+        <li class="stage">
+          <div>
+            <h3>Live Dashboard (Vue 3)</h3>
+            <p>The frontend presents real-time production-line state, WIP dashboard, product timelines, and operator presence — with server-side pagination, debounced search and role-based access.</p>
+            <span class="meta">Vue 3 + TypeScript + Tailwind CSS</span>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="wrap section" id="features">
+    <p class="eyebrow">Features</p>
+    <div class="body">
+      <h2>Production intelligence, not just data.</h2>
+
+      <div class="grid">
+        <div class="cell">
+          <span class="n">WIP Dashboard</span>
+          <h3>Live production state</h3>
+          <p>Aggregates all products into waiting, in-progress and completed buckets. Waiting products classified by delay cause; active orders sorted by proximity to ETA.</p>
+        </div>
+        <div class="cell">
+          <span class="n">Sequence Validation</span>
+          <h3>Deviation detection</h3>
+          <p>Every RFID event is evaluated against the defined manufacturing route. Skipped or out-of-order phases trigger automatic Andon alerts in real time.</p>
+        </div>
+        <div class="cell">
+          <span class="n">Product Timeline</span>
+          <h3>Full traceability</h3>
+          <p>Each product carries a complete history of workstation events, phase timestamps and status changes — enabling lifecycle reconstruction at any point.</p>
+        </div>
+        <div class="cell">
+          <span class="n">ML / ETA</span>
+          <h3>Completion time prediction</h3>
+          <p>A machine-learning module estimates completion time per order based on historical phase durations, highlighted in the dashboard when approaching deadlines.</p>
+        </div>
+        <div class="cell">
+          <span class="n">Operator Presence</span>
+          <h3>Workstation check-in</h3>
+          <p>Operators check in and out of human-eligible workstations. Presence data is correlated with production events to support workforce analysis.</p>
+        </div>
+        <div class="cell">
+          <span class="n">Auth / Roles</span>
+          <h3>Role-based access</h3>
+          <p>JWT Bearer authentication with BCrypt password hashing. Admin, supervisor and operator roles with scoped permissions across all platform modules.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STACK -->
+  <section class="wrap section" id="stack">
+    <p class="eyebrow">Stack</p>
+    <div class="body">
+      <h2>Built for industrial-grade reliability.</h2>
+      <p class="lede">
+        Docker Compose orchestrates the entire platform — frontend, API, database, and the full FIWARE
+        stack run as a single <code>docker compose up</code>.
+      </p>
+
+      <div class="stack">
+        <div>
+          <h3>Frontend</h3>
+          <ul>
+            <li><b>Vue 3</b> + TypeScript</li>
+            <li><b>Tailwind CSS</b></li>
+            <li>Vite</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Backend</h3>
+          <ul>
+            <li><b>ASP.NET Core 8</b> (C#)</li>
+            <li>REST API · JWT</li>
+            <li>BCrypt</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Database</h3>
+          <ul>
+            <li><b>PostgreSQL</b></li>
+            <li><b>TimescaleDB</b></li>
+            <li>Manual SQL migrations</li>
+          </ul>
+        </div>
+        <div>
+          <h3>FIWARE</h3>
+          <ul>
+            <li><b>Orion-LD</b></li>
+            <li><b>IoT Agent JSON</b></li>
+            <li>QuantumLeap</li>
+          </ul>
+        </div>
+        <div>
+          <h3>IoT / Simulation</h3>
+          <ul>
+            <li><b>Python</b> RFID agent</li>
+            <li>NGSI-LD</li>
+            <li>Grafana</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Infrastructure</h3>
+          <ul>
+            <li><b>Docker Compose</b></li>
+            <li>GitHub CI</li>
+            <li>VS Code</li>
+          </ul>
+        </div>
+      </div>
+
+      <p class="callout">
+        The platform was developed as part of the DRIVOLUTION research project, funded by the
+        Plano de Recuperação e Resiliência (PRR) — reference PC644913740-00000022 — within the
+        context of Industry 5.0 and automotive manufacturing traceability.
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot-grid">
+    <div>
+      <span class="lockup" style="margin-bottom:10px;display:flex">
+        <img src="drivolution-logo.svg" alt="Drivolution" style="height:28px;width:auto;filter:brightness(0) invert(1);">
+      </span>
+      <p>Research project — Projeto IV, ESTG–IPVC · 2025/2026</p>
+    </div>
+    <div>
+      <p>Tiago Araújo &amp; Ana Coelho · Supervised by Prof. Miguel Cruz</p>
+      <p><a href="https://github.com/Araujo2112/DRIVOLUTION" target="_blank">github.com/Araujo2112/DRIVOLUTION</a></p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

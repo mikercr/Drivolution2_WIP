@@ -1,0 +1,12 @@
+ALTER TABLE product_phase ADD COLUMN IF NOT EXISTS arrival_time timestamp;
+ALTER TABLE product_phase ADD COLUMN IF NOT EXISTS processing_start_time timestamp;
+ALTER TABLE product_phase ADD COLUMN IF NOT EXISTS processing_end_time timestamp;
+ALTER TABLE product_phase ADD COLUMN IF NOT EXISTS operation_id text;
+ALTER TABLE product_phase ADD COLUMN IF NOT EXISTS execution_status text;
+ALTER TABLE product_phase ADD COLUMN IF NOT EXISTS execution_support_id integer;
+ALTER TABLE product_phase ADD COLUMN IF NOT EXISTS start_event_id text;
+ALTER TABLE product_phase ADD COLUMN IF NOT EXISTS end_event_id text;
+ALTER TABLE product_phase ADD COLUMN IF NOT EXISTS quality_floor integer;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_pp_operation_id ON product_phase (operation_id) WHERE operation_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_pp_start_event_id ON product_phase (start_event_id) WHERE start_event_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_pp_end_event_id ON product_phase (end_event_id) WHERE end_event_id IS NOT NULL;
