@@ -60,6 +60,8 @@ def run():
             time.sleep(.1)
     token=post('Auth/login',dict(email='test@example.org',password=password))['token']
     headers['Authorization']='Bearer '+token
+    duplicate = requests.post(api+'Product',headers=headers,json=dict(manufacturingOrderId=1,modelId=1,serialNumber='extra'),timeout=10)
+    assert duplicate.status_code == 409, duplicate.text
     ids=range(1,7)
     def station(i,k):
         return ([1,2,3] if i%2 else [1,3,2])[k]
@@ -82,7 +84,7 @@ def run():
                 check(i,w)
         if k==2 and mode=='RFID_START_END':
             parallel(step,[1,3,5])
-            assert scalar("select count(*) from manufacturing_order where status='completed'")==0
+            assert scalar("select count(*) from manufacturing_order where status='completed'")==3
             arrive(1,3)
             summary=requests.get(api+"production-lines/wip",headers=headers,timeout=10).json()
             assert summary["completed"]==3 and summary["inProgress"]==3,summary
@@ -104,9 +106,9 @@ def run():
             r=requests.put(api+f"ProductPhase/{row['id']}/close",headers=headers,
                            json=dict(qualityId=qc,result='passed'),timeout=10)
             assert r.status_code==204,r.text
-        assert scalar("select count(*) from manufacturing_order where status='completed'")==3
+        assert scalar("select count(*) from manufacturing_order where status='completed'")==6
     if mode=='RFID_START_END':
-        assert scalar("select count(*) from manufacturing_order where status='completed'")==3
+        assert scalar("select count(*) from manufacturing_order where status='completed'")==6
         assert scalar("select count(*) from product_phase where processing_start_time>=arrival_time and processing_end_time>=processing_start_time and quality_id is not null")==18
         notify(event(7,1,'Started'),409)
         arrive(7,1)
@@ -128,15 +130,16 @@ def run():
         assert scalar("select count(*) from alert where type='execution_conflict' and product_id=7")==1
         assert scalar("select count(*) from alert where type='wrong_sequence' and product_id=7")==1
         assert scalar("select count(*) from product_phase where product_id=8")==0
-        assert scalar("select status from manufacturing_order where id=4")!='completed'
-        # Fill the skipped phase. Its sibling has never started.
+        assert scalar("select status from manufacturing_order where id=7")!='completed'
+        # Fill the skipped phase. Order 8 has never started.
         for w in [3,2]:
             if w==2: arrive(7,w)
             notify(event(7,w,'Started'))
             check(7,w)
             notify(event(7,w,'Completed'))
         assert scalar("select count(*) from alert where type='wrong_sequence' and product_id=7 and status='resolved'")==1
-        assert scalar("select status from manufacturing_order where id=4")=='in_progress'
+        assert scalar("select status from manufacturing_order where id=7")=='completed'
+        assert scalar("select status from manufacturing_order where id=8")=='pending'
         # Invalid first event must not discard the next entry in an Orion batch.
         post('FiwareNotification',dict(data=[event(8,1,'Started'),
             dict(type='Skid',supportId=8,currentWorkstation=1)]),[409])
@@ -155,7 +158,7 @@ def run():
             writer=csv.writer(out)
             writer.writerow(["mode","event","http_status","response_ms"])
             writer.writerows(metrics)
-    print('PASS',mode,'3 concurrent two-product orders, 2 models, 18 visits')
+    print('PASS',mode,'6 concurrent single-product orders, 2 models, 18 visits')
 
 proc=None
 try:
@@ -174,12 +177,19 @@ try:
         VALUES (1,1,1),(2,2,1),(3,3,1),(1,1,2),(2,3,2),(3,2,2);
     INSERT INTO client_order(order_number,order_date,quantity,app_user_id) VALUES('CO',now(),8,1);
     INSERT INTO manufacturing_order(client_order_id,manufacturing_order_number,start_date,status)
-        SELECT 1,'MO'||i,now(),'pending' FROM generate_series(1,4)i;
+        SELECT 1,'MO'||i,now(),'pending' FROM generate_series(1,8)i;
     INSERT INTO product(manufacturing_order_id,model_id,serial_number)
-        SELECT (i+1)/2,2-i%2,'VIN'||i FROM generate_series(1,8)i;
+        SELECT i,2-i%2,'VIN'||i FROM generate_series(1,8)i;
     INSERT INTO support(production_line_id,rfid_tag,type) SELECT 1,'T'||i,'skid' FROM generate_series(1,8)i;
     INSERT INTO supported_product(support_id,product_id,datetime_ini) SELECT i,i,now() FROM generate_series(1,8)i;
     """)
+    assert scalar("select count(distinct manufacturing_order_id) from product")==8
+    try:
+        cur.execute("INSERT INTO product(manufacturing_order_id,model_id,serial_number) VALUES(1,1,'extra')")
+    except psycopg2.errors.UniqueViolation as exc:
+        assert exc.diag.constraint_name == 'ux_product_manufacturing_order'
+    else:
+        raise AssertionError('Second product accepted for the same order')
     conn=';'.join([f'{k}={params[v]}' for k,v in [('Host','host'),('Port','port'),('Database','dbname'),('Username','user')]])
     conn+=';Search Path='+schema+';Password='+db.info.password
     env=dict(os.environ,ASPNETCORE_ENVIRONMENT='IntegrationTest',ML_SERVICE_URL='http://127.0.0.1:1',ASPNETCORE_URLS=url,ConnectionStrings__DefaultConnection=conn,

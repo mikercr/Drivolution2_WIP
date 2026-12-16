@@ -191,38 +191,22 @@ public class ProductPhaseService : IProductPhaseService
         // Guarda se a ordem estava pendente antes da alteração
         var wasPending = mo.Status == OrderStatus.Pending;
 
-        // Converte os produtos da ordem para uma lista
-        var allProducts = mo.Products.ToList();
+        // A manufacturing order tracks one unit. Never aggregate legacy duplicates.
+        if (mo.Products.Count() != 1 || mo.Products.Single().Id != productId)
+            throw new InvalidOperationException("Expected one product per manufacturing order.");
 
-        // Verifica se existe pelo menos um produto com uma fase aberta
-        bool anyInProgress = allProducts.Any(product =>
-            product.ProductPhases.Any(phase =>
-                phase.DatetimeEnd == null
-            )
-        );
-
-        // Verifica se todos os produtos têm fases
-        // e se todas essas fases estão fechadas
-        bool allCompleted = allProducts.All(product =>
-            product.ProductPhases.Any() &&
-            product.ProductPhases.All(phase =>
-                phase.DatetimeEnd != null
-            )
-        );
-
-        // Se todos os produtos terminaram, conclui a ordem
-        if (allCompleted)
+        var thisProduct = mo.Products.Single();
+        var visits = thisProduct.ProductPhases;
+        bool anyInProgress = visits.Any(p => p.DatetimeEnd == null);
+        bool allCompleted = false;
+        if (!anyInProgress && visits.Any())
         {
-            foreach (var item in allProducts)
-            {
-                var required = _db.PhaseSequences.Where(x => x.ModelId == item.ModelId)
-                    .Select(x => x.ManufacturingPhaseId).ToList();
-                if (required.Count == 0 || !required.All(id => item.ProductPhases.Any(p =>
-                        p.ManufacturingPhaseId == id && (p.ExecutionStatus == null ||
-                        (p.ExecutionStatus == "EndInferred" && p.Result == QualityStatus.Passed) ||
-                        (p.ProcessingEndTime != null && p.Result == QualityStatus.Passed)))))
-                    allCompleted = false;
-            }
+            var required = _db.PhaseSequences.Where(x => x.ModelId == thisProduct.ModelId)
+                .Select(x => x.ManufacturingPhaseId).ToList();
+            allCompleted = required.Count > 0 && required.All(id => visits.Any(p =>
+                p.ManufacturingPhaseId == id && (p.ExecutionStatus == null ||
+                (p.ExecutionStatus == "EndInferred" && p.Result == QualityStatus.Passed) ||
+                (p.ProcessingEndTime != null && p.Result == QualityStatus.Passed))));
         }
         if (allCompleted)
         {
@@ -257,21 +241,8 @@ public class ProductPhaseService : IProductPhaseService
             );
         }
 
-        // Procura o produto que originou esta atualização
-        var thisProduct = allProducts.FirstOrDefault(
-            product => product.Id == productId
-        );
-
-        // Se todas as fases desse produto estiverem fechadas,
-        // informa o cliente de que o carro foi concluído
-        if (thisProduct != null &&
-            _db.PhaseSequences.Any(x => x.ModelId == thisProduct.ModelId) &&
-            !_db.PhaseSequences.Where(x => x.ModelId == thisProduct.ModelId).AsEnumerable()
-                .Any(x => !thisProduct.ProductPhases.Any(p => p.ManufacturingPhaseId == x.ManufacturingPhaseId)) &&
-            thisProduct.ProductPhases.Any() &&
-            thisProduct.ProductPhases.All(
-                phase => phase.DatetimeEnd != null
-            ))
+        // Use the same release decision for the product notification.
+        if (allCompleted)
         {
             await _notificationService.CreateAsync(
                 appUserId.Value,

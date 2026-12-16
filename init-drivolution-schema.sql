@@ -225,6 +225,7 @@ CREATE TABLE IF NOT EXISTS product_phase (
         REFERENCES workstation(id)
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS ux_product_manufacturing_order ON product (manufacturing_order_id);
 ALTER TABLE product_phase ADD COLUMN IF NOT EXISTS arrival_time timestamp;
 ALTER TABLE product_phase ADD COLUMN IF NOT EXISTS processing_start_time timestamp;
 ALTER TABLE product_phase ADD COLUMN IF NOT EXISTS processing_end_time timestamp;

@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Drivolution.Services;
 
-// One transaction per observation. Serialise siblings before reading order progress.
+// One transaction per observation. Serialise updates to the same order before reading order progress.
 public sealed class ExecutionService(ApplicationDbContext db, IProductPhaseService phases,
     ILocalizationHistoryService locations)
 {

@@ -74,10 +74,17 @@ public class ProductController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateProductDTO dto)
     {
-        // Pede ao service para criar o produto
-        var result = await _service.Create(dto);
-        // Devolve 201 Created com o produto criado
-        return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+        try
+        {
+            var result = await _service.Create(dto);
+            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateException ex) when
+            (ex.InnerException is Npgsql.PostgresException
+                { SqlState: "23505", ConstraintName: "ux_product_manufacturing_order" })
+        {
+            return Conflict("This manufacturing order already has a product.");
+        }
     }
 
     // Atualiza um produto existente
